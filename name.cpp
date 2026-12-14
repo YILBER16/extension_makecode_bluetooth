@@ -10,19 +10,64 @@ using namespace pxt;
 namespace programateBLE {
 
 #if MICROBIT_CODAL
-    // SoftDevice retains the advertising data pointer. Alternate buffers for repeated calls.
-    static uint8_t payload[2][31];
+    // SoftDevice retains advertising pointers. Alternate buffers for repeated calls.
+    static uint8_t payloadAdv[2][31];
+    static uint8_t payloadRsp[2][31];
     static unsigned activeBuffer = 0;
     static const char *STORAGE_KEY = "bleName";
-    // CODAL uses tag 1; first advertising set is normally handle 0.
     static const uint8_t ADV_HANDLE = 0;
     static const uint8_t CONN_CFG_TAG = 1;
+
+    // Nordic UART Service UUID (little-endian) — required by App Inventor ScanForService / micro:bit BLE.
+    static const uint8_t NUS_UUID_LE[16] = {
+        0x9E, 0xCA, 0xDC, 0x24, 0x0E, 0xE5, 0xA9, 0xE0,
+        0x93, 0xF3, 0xA3, 0xB5, 0x01, 0x00, 0x40, 0x6E
+    };
 
     static bool isPrintableName(const uint8_t *bytes, int len) {
         if (len < 1 || len > 26) return false;
         for (int i = 0; i < len; ++i)
             if (bytes[i] < 32 || bytes[i] > 126) return false;
         return true;
+    }
+
+    static bool containsMicrobit(const uint8_t *bytes, int len) {
+        const char *needle = "micro:bit";
+        const int nlen = 9;
+        if (len < nlen) return false;
+        for (int i = 0; i <= len - nlen; ++i) {
+            bool ok = true;
+            for (int j = 0; j < nlen; ++j) {
+                char c = (char)bytes[i + j];
+                char n = needle[j];
+                if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+                if (c != n) {
+                    ok = false;
+                    break;
+                }
+            }
+            if (ok) return true;
+        }
+        return false;
+    }
+
+    // App Inventor / micro:bit apps expect "BBC micro:bit [RC-01]".
+    static int buildPublicName(const uint8_t *input, int inLen, uint8_t *out, int outMax) {
+        if (containsMicrobit(input, inLen)) {
+            if (inLen > outMax) return -1;
+            memcpy(out, input, inLen);
+            return inLen;
+        }
+        const char *prefix = "BBC micro:bit [";
+        const char *suffix = "]";
+        const int prefixLen = 15;
+        const int suffixLen = 1;
+        const int total = prefixLen + inLen + suffixLen;
+        if (total > outMax) return -1;
+        memcpy(out, prefix, prefixLen);
+        memcpy(out + prefixLen, input, inLen);
+        memcpy(out + prefixLen + inLen, suffix, suffixLen);
+        return total;
     }
 
     static int persistName(const uint8_t *bytes, int len) {
@@ -33,6 +78,10 @@ namespace programateBLE {
     }
 
     static int applyAdvertisingName(const uint8_t *bytes, int len) {
+        uint8_t publicName[29];
+        const int publicLen = buildPublicName(bytes, len, publicName, (int)sizeof(publicName));
+        if (publicLen < 1) return -1;
+
         ble_gap_conn_sec_mode_t permissions;
         BLE_GAP_CONN_SEC_MODE_SET_NO_ACCESS(&permissions);
 
@@ -41,29 +90,37 @@ namespace programateBLE {
         uint32_t rc = sd_ble_gap_device_name_get(oldName, &oldLen);
         if (rc != NRF_SUCCESS) return 1000 + (int)rc;
 
-        rc = sd_ble_gap_device_name_set(&permissions, bytes, len);
+        rc = sd_ble_gap_device_name_set(&permissions, publicName, (uint16_t)publicLen);
         if (rc != NRF_SUCCESS) return 2000 + (int)rc;
 
         unsigned next = 1 - activeBuffer;
-        uint8_t *p = payload[next];
-        p[0] = 2;
-        p[1] = 0x01;
-        p[2] = 0x06;
-        p[3] = (uint8_t)(len + 1);
-        p[4] = 0x09; // Complete Local Name
-        memcpy(p + 5, bytes, len);
+        uint8_t *adv = payloadAdv[next];
+        uint8_t *rsp = payloadRsp[next];
+
+        // Advertising: Flags + Incomplete list of 128-bit UUIDs (Nordic UART).
+        adv[0] = 2;
+        adv[1] = 0x01;
+        adv[2] = 0x06;
+        adv[3] = 17;
+        adv[4] = 0x06; // Incomplete List of 128-bit Service Class UUIDs
+        memcpy(adv + 5, NUS_UUID_LE, 16);
+
+        // Scan response: Complete Local Name (visible to Android / App Inventor).
+        rsp[0] = (uint8_t)(publicLen + 1);
+        rsp[1] = 0x09;
+        memcpy(rsp + 2, publicName, publicLen);
 
         ble_gap_adv_data_t data = {};
-        data.adv_data.p_data = p;
-        data.adv_data.len = (uint16_t)(len + 5);
+        data.adv_data.p_data = adv;
+        data.adv_data.len = 21;
+        data.scan_rsp_data.p_data = rsp;
+        data.scan_rsp_data.len = (uint16_t)(publicLen + 2);
 
         const bool connected = ble_conn_state_peripheral_conn_count() != 0;
-        // While connected, advertising is already stopped. Otherwise stop so configure can run.
         if (!connected)
             sd_ble_gap_adv_stop(ADV_HANDLE);
 
         uint8_t handle = ADV_HANDLE;
-        // NULL parameters preserve the existing advertising configuration.
         rc = sd_ble_gap_adv_set_configure(&handle, &data, NULL);
         if (rc != NRF_SUCCESS) {
             sd_ble_gap_device_name_set(&permissions, oldName, oldLen);
@@ -72,7 +129,6 @@ namespace programateBLE {
 
         activeBuffer = next;
 
-        // Restart advertising so scanners see the new name immediately when idle.
         if (!connected) {
             rc = sd_ble_gap_adv_start(handle, CONN_CFG_TAG);
             if (rc != NRF_SUCCESS && rc != NRF_ERROR_INVALID_STATE)

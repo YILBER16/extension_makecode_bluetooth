@@ -1,7 +1,7 @@
 {
   "name": "pxt-programate-ble-name",
-  "version": "0.2.2",
-  "description": "PROGRAMATE BLE: change micro:bit V2 Bluetooth name from blocks or UART",
+  "version": "0.2.3",
+  "description": "PROGRAMATE BLE: rename micro:bit V2 for Android and App Inventor (UART UUID)",
   "license": "MIT",
   "dependencies": {
     "core": "*",

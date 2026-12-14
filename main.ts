@@ -2,7 +2,7 @@
 namespace programateBLE {
     let remoteRenameReady = false
 
-    /** Changes the advertised Bluetooth name and saves it to flash. 0 = accepted; -100 = simulation. */
+    /** Sets name (e.g. RC-01). Advertises as BBC micro:bit [RC-01] with UART UUID for App Inventor. */
     //% blockId=programate_ble_set_name block="set Bluetooth name to %name"
     //% name.defl="RC-01"
     //% weight=100
