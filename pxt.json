@@ -1,1 +1,28 @@
-{"name":"pxt-programate-ble-name","version":"0.2.0","description":"Change micro:bit V2 Bluetooth name from code or over BLE UART","license":"MIT","dependencies":{"core":"*","bluetooth":"*"},"files":["README.md","main.ts","name.cpp"],"testFiles":["test.ts"],"public":true,"supportedTargets":["microbit"],"disablesVariants":["mbdal"],"preferredEditor":"tsprj"}
+{
+  "name": "pxt-programate-ble-name",
+  "version": "0.2.2",
+  "description": "PROGRAMATE BLE: change micro:bit V2 Bluetooth name from blocks or UART",
+  "license": "MIT",
+  "dependencies": {
+    "core": "*",
+    "bluetooth": "*"
+  },
+  "files": [
+    "README.md",
+    "main.ts",
+    "name.cpp",
+    "shims.d.ts",
+    "enums.d.ts"
+  ],
+  "testFiles": [
+    "test.ts"
+  ],
+  "public": true,
+  "supportedTargets": [
+    "microbit"
+  ],
+  "disablesVariants": [
+    "mbdal"
+  ],
+  "preferredEditor": "blocksprj"
+}

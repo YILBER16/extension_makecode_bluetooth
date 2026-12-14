@@ -1,9 +1,10 @@
-//% color=#1456A0 icon="\uf294" block="PROGRAMATE BLE"
+//% color=#1456A0 icon="\uf294" block="PROGRAMATE BLE" weight=95
 namespace programateBLE {
     let remoteRenameReady = false
 
     /** Changes the advertised Bluetooth name and saves it to flash. 0 = accepted; -100 = simulation. */
-    //% blockId=programate_ble_set_name block="set Bluetooth name to $name" name.defl="RC-01"
+    //% blockId=programate_ble_set_name block="set Bluetooth name to %name"
+    //% name.defl="RC-01"
     //% weight=100
     //% shim=programateBLE::setName
     export function setName(name: string): number {
@@ -35,18 +36,19 @@ namespace programateBLE {
 
     /**
      * Starts UART and accepts rename commands over Bluetooth.
-     * Send "NAME:RC-01" (newline) to set; "GETNAME" to read the saved name.
-     * Replies "OK:0" / "ERR:code" or "NAME:...".
-     * If renamed while connected, the new name is visible after disconnect.
+     * Send NAME:RC-01 (newline) to set; GETNAME to read the saved name.
      */
     //% blockId=programate_ble_enable_remote block="enable Bluetooth rename over UART"
     //% weight=95
     export function enableBluetoothRename(): void {
-        if (remoteRenameReady) return
+        if (remoteRenameReady) {
+            return
+        }
         remoteRenameReady = true
         bluetooth.startUartService()
         bluetooth.onUartDataReceived(serial.delimiters(Delimiters.NewLine), function () {
-            handleRenameCommand(stripEnds(bluetooth.uartReadUntil(serial.delimiters(Delimiters.NewLine))))
+            let line = bluetooth.uartReadUntil(serial.delimiters(Delimiters.NewLine))
+            handleRenameCommand(stripEnds(line))
         })
     }
 
@@ -54,38 +56,47 @@ namespace programateBLE {
         let start = 0
         let end = s.length
         while (start < end) {
-            const c = s.charAt(start)
-            if (c != " " && c != "\r" && c != "\t") break
+            let c = s.charAt(start)
+            if (c != " " && c != "\r" && c != "\t") {
+                break
+            }
             start++
         }
         while (end > start) {
-            const c = s.charAt(end - 1)
-            if (c != " " && c != "\r" && c != "\t") break
+            let c = s.charAt(end - 1)
+            if (c != " " && c != "\r" && c != "\t") {
+                break
+            }
             end--
         }
         return s.substr(start, end - start)
     }
 
     function handleRenameCommand(line: string): void {
-        if (!line) return
+        if (line.length == 0) {
+            return
+        }
 
-        const upper = line.toUpperCase()
-        if (upper == "GETNAME" || upper == "GET") {
-            const saved = getSavedName()
-            bluetooth.uartWriteLine(saved.length > 0 ? "NAME:" + saved : "NAME:")
+        if (line == "GETNAME" || line == "GET") {
+            let saved = getSavedName()
+            if (saved.length > 0) {
+                bluetooth.uartWriteLine("NAME:" + saved)
+            } else {
+                bluetooth.uartWriteLine("NAME:")
+            }
             return
         }
 
         let newName = ""
-        if (upper.indexOf("NAME:") == 0) {
+        if (line.length >= 5 && line.substr(0, 5) == "NAME:") {
             newName = stripEnds(line.substr(5))
-        } else if (upper.indexOf("SETNAME ") == 0) {
+        } else if (line.length >= 8 && line.substr(0, 8) == "SETNAME ") {
             newName = stripEnds(line.substr(8))
         } else {
             return
         }
 
-        const code = setName(newName)
+        let code = setName(newName)
         if (code == 0) {
             bluetooth.uartWriteLine("OK:0")
         } else {
