@@ -1,7 +1,7 @@
 {
   "name": "pxt-programate-ble-name",
-  "version": "0.3.1",
-  "description": "PROGRAMATE BLE: word-aligned adv buffers (fixes SoftDevice error 3003)",
+  "version": "0.3.2",
+  "description": "PROGRAMATE BLE: skip failing GAP rename; update advertising name only",
   "license": "MIT",
   "dependencies": {
     "core": "*",

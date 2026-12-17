@@ -84,26 +84,11 @@ namespace programateBLE {
         const int publicLen = buildPublicName(bytes, len, publicName, (int)sizeof(publicName));
         if (publicLen < 1) return -1;
 
-        ble_gap_conn_sec_mode_t permissions;
-        BLE_GAP_CONN_SEC_MODE_SET_NO_ACCESS(&permissions);
-
-        uint8_t oldName[248];
-        uint16_t oldLen = sizeof(oldName);
-        uint32_t rc = sd_ble_gap_device_name_get(oldName, &oldLen);
-        if (rc != NRF_SUCCESS) return 1000 + (int)rc;
-
-        // GAP max_len is fixed by CODAL to the boot name length (~21). Use short id.
-        uint16_t gapLen = (uint16_t)len;
-        if (gapLen > oldLen) gapLen = oldLen;
-        if (gapLen < 1) return -1;
-        rc = sd_ble_gap_device_name_set(&permissions, bytes, gapLen);
-        if (rc != NRF_SUCCESS) return 2000 + (int)rc;
-
         unsigned next = 1 - activeBuffer;
         uint8_t *adv = payloadAdv[next];
         uint8_t *rsp = payloadRsp[next];
 
-        // Adv PDU: Flags + Complete Local Name (Windows reads this).
+        // Adv PDU: Flags + Complete Local Name (what Windows / scanners show).
         adv[0] = 2;
         adv[1] = 0x01;
         adv[2] = 0x06;
@@ -124,29 +109,40 @@ namespace programateBLE {
 
         const bool connected = ble_conn_state_peripheral_conn_count() != 0;
 
-        // Prefer CODAL manager so we hit the same advertising set it owns.
+        // Stop before reconfigure. Do NOT require GAP device_name_set: CODAL uses
+        // VLOC_USER into a ManagedString buffer and sd_ble_gap_device_name_set often
+        // returns NRF_ERROR_INTERNAL (2003) without changing the advertised name.
         if (!connected) {
             uBit.bleManager.stopAdvertising();
-            fiber_sleep(30);
+            fiber_sleep(40);
         }
 
-        // CODAL uses the first SoftDevice advertising set (handle 0).
         uint8_t handle = 0;
-        rc = sd_ble_gap_adv_set_configure(&handle, &data, NULL);
+        uint32_t rc = sd_ble_gap_adv_set_configure(&handle, &data, NULL);
         if (rc != NRF_SUCCESS) {
-            // Fallback: name only in advertising (no scan response UUID).
+            // Fallback: name only (no scan-response UUID).
             ble_gap_adv_data_t dataNameOnly = {};
             dataNameOnly.adv_data.p_data = adv;
             dataNameOnly.adv_data.len = (uint16_t)(publicLen + 5);
             handle = 0;
             rc = sd_ble_gap_adv_set_configure(&handle, &dataNameOnly, NULL);
-            if (rc != NRF_SUCCESS) {
-                sd_ble_gap_device_name_set(&permissions, oldName, oldLen);
+            if (rc != NRF_SUCCESS)
                 return 3000 + (int)rc;
-            }
         }
 
         activeBuffer = next;
+
+        // Best-effort GAP update; ignore failures (advertising name is what matters).
+        ble_gap_conn_sec_mode_t permissions;
+        BLE_GAP_CONN_SEC_MODE_SET_NO_ACCESS(&permissions);
+        uint8_t oldName[248];
+        uint16_t oldLen = sizeof(oldName);
+        if (sd_ble_gap_device_name_get(oldName, &oldLen) == NRF_SUCCESS) {
+            uint16_t gapLen = (uint16_t)len;
+            if (gapLen > oldLen) gapLen = oldLen;
+            if (gapLen > 0)
+                sd_ble_gap_device_name_set(NULL, bytes, gapLen);
+        }
 
         if (!connected) {
             uBit.bleManager.advertise();
