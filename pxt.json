@@ -1,7 +1,7 @@
 {
   "name": "pxt-programate-ble-name",
-  "version": "0.2.5",
-  "description": "PROGRAMATE BLE: force robot BLE name; long names fall back without BBC prefix",
+  "version": "0.2.6",
+  "description": "PROGRAMATE BLE: ensureRobotName clears old flash name before applying",
   "license": "MIT",
   "dependencies": {
     "core": "*",
