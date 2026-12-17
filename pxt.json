@@ -1,7 +1,7 @@
 {
   "name": "pxt-programate-ble-name",
-  "version": "0.2.9",
-  "description": "PROGRAMATE BLE: GAP short name + wrapped name in advertising (fixes pavop)",
+  "version": "0.3.0",
+  "description": "PROGRAMATE BLE: UTF8 string access + CODAL bleManager advertise update",
   "license": "MIT",
   "dependencies": {
     "core": "*",
