@@ -13,15 +13,13 @@ namespace programateBLE {
 
     /**
      * Recommended for shared classroom projects.
-     * Clears any previous saved name, starts UART, forces the new name with retries.
+     * Starts UART, forces the new name with retries (overwrites any previous saved name).
      * Returns 0 on success.
      */
     //% blockId=programate_ble_ensure_name block="ensure robot Bluetooth name %name"
     //% name.defl="RC-01"
     //% weight=110
     export function ensureRobotName(name: string): number {
-        // Always drop old flash value first (e.g. leftover RC-01).
-        clearSavedName()
         bluetooth.startUartService()
         // Give SoftDevice a moment after UART/advertising start.
         basic.pause(200)
@@ -63,6 +61,8 @@ namespace programateBLE {
     //% weight=70
     //% shim=programateBLE::clearSavedName
     export function clearSavedName(): void {
+        // Simulator no-op (shim runs on device).
+        return
     }
 
     /**
