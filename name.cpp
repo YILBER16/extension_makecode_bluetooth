@@ -53,7 +53,7 @@ namespace programateBLE {
         return false;
     }
 
-    // App Inventor / micro:bit apps expect "BBC micro:bit [RC-01]".
+    // Prefer "BBC micro:bit [RC-01]" for App Inventor. If too long for ADV/scan rsp, use raw name.
     static int buildPublicName(const uint8_t *input, int inLen, uint8_t *out, int outMax) {
         if (containsMicrobit(input, inLen)) {
             if (inLen > outMax) return -1;
@@ -65,11 +65,16 @@ namespace programateBLE {
         const int prefixLen = 15;
         const int suffixLen = 1;
         const int total = prefixLen + inLen + suffixLen;
-        if (total > outMax) return -1;
-        memcpy(out, prefix, prefixLen);
-        memcpy(out + prefixLen, input, inLen);
-        memcpy(out + prefixLen + inLen, suffix, suffixLen);
-        return total;
+        if (total <= outMax) {
+            memcpy(out, prefix, prefixLen);
+            memcpy(out + prefixLen, input, inLen);
+            memcpy(out + prefixLen + inLen, suffix, suffixLen);
+            return total;
+        }
+        // Fallback: advertise the short/raw name so long IDs still change on scan.
+        if (inLen > outMax) return -1;
+        memcpy(out, input, inLen);
+        return inLen;
     }
 
     static int persistName(const uint8_t *bytes, int len) {

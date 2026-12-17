@@ -1,7 +1,7 @@
 {
   "name": "pxt-programate-ble-name",
-  "version": "0.2.4",
-  "description": "PROGRAMATE BLE: reliable robot BLE name for shared MakeCode/Kodular projects",
+  "version": "0.2.5",
+  "description": "PROGRAMATE BLE: force robot BLE name; long names fall back without BBC prefix",
   "license": "MIT",
   "dependencies": {
     "core": "*",
