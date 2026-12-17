@@ -164,6 +164,12 @@ namespace programateBLE {
 #endif
 
     //%
+    int buildId() {
+        // Bump whenever native rename logic changes (verify on device with showNumber).
+        return 33;
+    }
+
+    //%
     int setName(String name) {
 #if MICROBIT_CODAL
         if (!name) return -1;
@@ -177,6 +183,9 @@ namespace programateBLE {
         const int applied = applyAdvertisingName(bytes, len);
         if (applied == 0)
             persistName(bytes, len);
+        // Remap legacy 2000-range so a cached old build is obvious if it reappears.
+        if (applied >= 2000 && applied < 3000)
+            return 8000 + (applied - 2000);
         return applied;
 #else
         return -3;

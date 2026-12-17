@@ -1,7 +1,7 @@
 {
   "name": "pxt-programate-ble-name",
-  "version": "0.3.2",
-  "description": "PROGRAMATE BLE: skip failing GAP rename; update advertising name only",
+  "version": "0.3.3",
+  "description": "PROGRAMATE BLE: buildId stamp to detect MakeCode extension cache",
   "license": "MIT",
   "dependencies": {
     "core": "*",

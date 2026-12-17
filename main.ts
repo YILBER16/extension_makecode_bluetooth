@@ -2,6 +2,14 @@
 namespace programateBLE {
     let remoteRenameReady = false
 
+    /** Native build stamp. Device must show 33 for v0.3.3+. If -100, C++ shim is not linked. */
+    //% blockId=programate_ble_build_id block="BLE name build id"
+    //% weight=50
+    //% shim=programateBLE::buildId
+    export function buildId(): number {
+        return -100
+    }
+
     /** Sets name (e.g. RC-01). Advertises as BBC micro:bit [RC-01] with UART UUID for App Inventor. */
     //% blockId=programate_ble_set_name block="set Bluetooth name to %name"
     //% name.defl="RC-01"
