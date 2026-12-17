@@ -11,6 +11,35 @@ namespace programateBLE {
         return -100
     }
 
+    /**
+     * Recommended for shared classroom projects.
+     * Starts UART, forces the robot name, retries if BLE is still starting.
+     * Returns 0 on success.
+     */
+    //% blockId=programate_ble_ensure_name block="ensure robot Bluetooth name %name"
+    //% name.defl="RC-01"
+    //% weight=110
+    export function ensureRobotName(name: string): number {
+        bluetooth.startUartService()
+        // Give SoftDevice a moment after UART/advertising start.
+        basic.pause(120)
+
+        let code = setName(name)
+        if (code == 0 || code == -100) {
+            return code
+        }
+
+        // Extra TypeScript-level retries (C++ also retries internally).
+        for (let i = 0; i < 4; i++) {
+            basic.pause(150)
+            code = setName(name)
+            if (code == 0 || code == -100) {
+                return code
+            }
+        }
+        return code
+    }
+
     /** Applies the name previously saved in flash (e.g. after reset). -4 = none saved. */
     //% blockId=programate_ble_apply_saved block="apply saved Bluetooth name"
     //% weight=90

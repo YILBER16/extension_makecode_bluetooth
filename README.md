@@ -1,25 +1,29 @@
-# PROGRAMATE BLE Name 0.2.0
+# PROGRAMATE BLE Name 0.2.4
 
-Cambia el nombre Bluetooth anunciado de una **micro:bit V2** desde el programa o **por Bluetooth UART** (sin volver a flashear).
+Cambia el nombre Bluetooth anunciado de una **micro:bit V2** desde el programa o por Bluetooth UART. Pensado para proyectos compartidos (aula / Kodular).
 
 ## Requisitos
 
-- Solo micro:bit **V2** (CODAL). No compatible con V1 / DAL.
+- Solo micro:bit **V2** (CODAL).
 - Extension Bluetooth oficial de MakeCode.
-- En Project Settings -> Bluetooth: **No Pairing Required** (para pruebas / aula).
-- No mezclar con Radio, Eddystone u otros anunciadores BLE en el mismo programa.
+- Project Settings -> Bluetooth: **No Pairing Required**.
+- En dependencies del proyecto: `github:YILBER16/extension_makecode_bluetooth#v0.2.4`
 
-## Uso rapido
+## Uso recomendado (proyectos compartidos)
 
-1. Publica este repo (o usa la URL de GitHub) y anadelo como extension en MakeCode.
-2. Copia `test.ts` al editor JavaScript, o arma bloques equivalentes.
-3. Descarga el HEX a la micro:bit.
-4. Con nRF Connect (o app UART Nordic): conecta -> Nordic UART -> envia comandos.
+```javascript
+bluetooth.startUartService()
+let r = programateBLE.ensureRobotName("RC-01")
+if (r != 0) basic.showNumber(r)
+```
+
+`ensureRobotName` inicia UART, espera a que el stack BLE este listo y reintenta el cambio de nombre. Publica como `BBC micro:bit [RC-01]` e incluye el UUID UART para App Inventor/Kodular.
 
 ## Bloques
 
 | Bloque | Descripcion |
 |--------|-------------|
+| `ensure robot Bluetooth name ...` | **Usar este** en proyectos compartidos (reintentos) |
 | `set Bluetooth name to ...` | Cambia el nombre ahora y lo guarda en flash |
 | `enable Bluetooth rename over UART` | Escucha comandos por UART BLE |
 | `apply saved Bluetooth name` | Aplica el nombre guardado (tras reset) |
@@ -36,33 +40,20 @@ Termina cada comando con salto de linea (`\n`).
 | `SETNAME RC-02` | Igual que `NAME:` | igual |
 | `GETNAME` o `GET` | Consulta el nombre guardado | `NAME:RC-02` |
 
-Si renombras **mientras hay conexion**, el nuevo nombre se ve en el escaneo **despues de desconectar**.
-
 ## Codigos de retorno
 
 | Codigo | Significado |
 |--------|-------------|
-| `0` | Aceptado (GAP + publicidad actualizados) |
-| `-1` | Nombre invalido (vacio, >26 o no ASCII imprimible) |
-| `-3` | Plataforma no compatible (no V2) |
-| `-4` | No hay nombre guardado (`applySavedName`) |
-| `-100` | Simulador (no cambia el nombre real) |
-| `1000+` | Error lectura GAP |
-| `2000+` | Error escritura GAP (a menudo nombre mas largo que el maximo al arrancar) |
-| `3000+` | Error al actualizar el paquete de publicidad |
-| `4000+` | Error al reiniciar publicidad |
+| `0` | Aceptado |
+| `-1` | Nombre invalido |
+| `-3` | No compatible (no V2) |
+| `-4` | No hay nombre guardado |
+| `-100` | Simulador |
+| `1000+` / `2000+` / `3000+` / `4000+` | Error SoftDevice (lectura/escritura GAP, publicidad, restart) |
 
-Nombres: ASCII imprimible, 1-26 bytes. Recomendado: `RC-01` ... `RC-21`.
+## Notas al compartir el proyecto MakeCode
 
-## Notas tecnicas
-
-- Experimental: usa el handle de publicidad `0` (el primero que crea CODAL).
-- Sustituye el payload de publicidad por Flags + Complete Local Name (puede omitir UUIDs de servicio en el anuncio; la conexion y el GATT siguen funcionando).
-- Persiste en `uBit.storage` (clave `bleName`). El flash puede borrarse al reprogramar.
-- No cambia la direccion MAC. Android puede cachear el nombre antiguo: olvida el dispositivo o espera un rescan.
-- Validar con nRF Connect: escanear -> conectar -> UART -> `NAME:RC-05` -> desconectar -> escanear de nuevo.
-
-## Referencias
-
-- https://github.com/lancaster-university/codal-microbit-v2/blob/master/source/bluetooth/MicroBitBLEManager.cpp
-- https://makecode.com/simshim
+1. Fija la extension a `#v0.2.4` (no `#v0.1.0`).
+2. Cada robot debe tener su propio codigo: `RC-01`, `RC-02`, ...
+3. Vuelve a descargar el HEX en cada PC despues de cambiar la version.
+4. Android puede cachear el nombre: olvidar dispositivo / reiniciar Bluetooth.

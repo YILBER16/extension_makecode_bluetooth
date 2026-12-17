@@ -17,8 +17,10 @@ namespace programateBLE {
     static const char *STORAGE_KEY = "bleName";
     static const uint8_t ADV_HANDLE = 0;
     static const uint8_t CONN_CFG_TAG = 1;
+    static const int APPLY_ATTEMPTS = 8;
+    static const int APPLY_DELAY_MS = 80;
 
-    // Nordic UART Service UUID (little-endian) — required by App Inventor ScanForService / micro:bit BLE.
+    // Nordic UART Service UUID (little-endian) — required by App Inventor / Kodular BLE.
     static const uint8_t NUS_UUID_LE[16] = {
         0x9E, 0xCA, 0xDC, 0x24, 0x0E, 0xE5, 0xA9, 0xE0,
         0x93, 0xF3, 0xA3, 0xB5, 0x01, 0x00, 0x40, 0x6E
@@ -77,7 +79,7 @@ namespace programateBLE {
         return uBit.storage.put(STORAGE_KEY, value, sizeof(value));
     }
 
-    static int applyAdvertisingName(const uint8_t *bytes, int len) {
+    static int applyAdvertisingNameOnce(const uint8_t *bytes, int len) {
         uint8_t publicName[29];
         const int publicLen = buildPublicName(bytes, len, publicName, (int)sizeof(publicName));
         if (publicLen < 1) return -1;
@@ -102,10 +104,10 @@ namespace programateBLE {
         adv[1] = 0x01;
         adv[2] = 0x06;
         adv[3] = 17;
-        adv[4] = 0x06; // Incomplete List of 128-bit Service Class UUIDs
+        adv[4] = 0x06;
         memcpy(adv + 5, NUS_UUID_LE, 16);
 
-        // Scan response: Complete Local Name (visible to Android / App Inventor).
+        // Scan response: Complete Local Name (what phones/App Inventor show).
         rsp[0] = (uint8_t)(publicLen + 1);
         rsp[1] = 0x09;
         memcpy(rsp + 2, publicName, publicLen);
@@ -117,8 +119,11 @@ namespace programateBLE {
         data.scan_rsp_data.len = (uint16_t)(publicLen + 2);
 
         const bool connected = ble_conn_state_peripheral_conn_count() != 0;
-        if (!connected)
+        if (!connected) {
             sd_ble_gap_adv_stop(ADV_HANDLE);
+            // Brief settle after stop; SoftDevice can reject immediate reconfigure.
+            fiber_sleep(20);
+        }
 
         uint8_t handle = ADV_HANDLE;
         rc = sd_ble_gap_adv_set_configure(&handle, &data, NULL);
@@ -135,6 +140,18 @@ namespace programateBLE {
                 return 4000 + (int)rc;
         }
         return 0;
+    }
+
+    static int applyAdvertisingName(const uint8_t *bytes, int len) {
+        int last = -1;
+        for (int attempt = 0; attempt < APPLY_ATTEMPTS; ++attempt) {
+            last = applyAdvertisingNameOnce(bytes, len);
+            if (last == 0) return 0;
+            // Stack not ready / advertising busy: wait and retry.
+            if (last == -1) return last;
+            fiber_sleep(APPLY_DELAY_MS);
+        }
+        return last;
     }
 #endif
 

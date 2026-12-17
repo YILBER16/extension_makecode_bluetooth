@@ -1,7 +1,7 @@
 {
   "name": "pxt-programate-ble-name",
-  "version": "0.2.3",
-  "description": "PROGRAMATE BLE: rename micro:bit V2 for Android and App Inventor (UART UUID)",
+  "version": "0.2.4",
+  "description": "PROGRAMATE BLE: reliable robot BLE name for shared MakeCode/Kodular projects",
   "license": "MIT",
   "dependencies": {
     "core": "*",
