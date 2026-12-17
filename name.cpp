@@ -104,24 +104,25 @@ namespace programateBLE {
         uint8_t *adv = payloadAdv[next];
         uint8_t *rsp = payloadRsp[next];
 
-        // Advertising: Flags + Incomplete list of 128-bit UUIDs (Nordic UART).
+        // Advertising MUST include the name: Windows Settings often ignores scan-response names
+        // and keeps showing a cached label (e.g. BBC micro:bit [RC-01]).
         adv[0] = 2;
         adv[1] = 0x01;
-        adv[2] = 0x06;
-        adv[3] = 17;
-        adv[4] = 0x06;
-        memcpy(adv + 5, NUS_UUID_LE, 16);
+        adv[2] = 0x06; // Flags: LE General Discoverable + BR/EDR not supported
+        adv[3] = (uint8_t)(publicLen + 1);
+        adv[4] = 0x09; // Complete Local Name
+        memcpy(adv + 5, publicName, publicLen);
 
-        // Scan response: Complete Local Name (what phones/App Inventor show).
-        rsp[0] = (uint8_t)(publicLen + 1);
-        rsp[1] = 0x09;
-        memcpy(rsp + 2, publicName, publicLen);
+        // Scan response: Nordic UART UUID (App Inventor / Kodular ScanForService).
+        rsp[0] = 17;
+        rsp[1] = 0x06; // Incomplete List of 128-bit Service Class UUIDs
+        memcpy(rsp + 2, NUS_UUID_LE, 16);
 
         ble_gap_adv_data_t data = {};
         data.adv_data.p_data = adv;
-        data.adv_data.len = 21;
+        data.adv_data.len = (uint16_t)(publicLen + 5);
         data.scan_rsp_data.p_data = rsp;
-        data.scan_rsp_data.len = (uint16_t)(publicLen + 2);
+        data.scan_rsp_data.len = 18;
 
         const bool connected = ble_conn_state_peripheral_conn_count() != 0;
         if (!connected) {

@@ -1,7 +1,7 @@
 {
   "name": "pxt-programate-ble-name",
-  "version": "0.2.6",
-  "description": "PROGRAMATE BLE: ensureRobotName clears old flash name before applying",
+  "version": "0.2.7",
+  "description": "PROGRAMATE BLE: put local name in advertising payload for Windows scanners",
   "license": "MIT",
   "dependencies": {
     "core": "*",
