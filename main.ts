@@ -24,8 +24,9 @@ namespace programateBLE {
         // Give SoftDevice a moment after UART/advertising start.
         basic.pause(200)
 
+        // Do not treat -100 as success: that is the simulator stub / missing native shim.
         let code = setName(name)
-        if (code == 0 || code == -100) {
+        if (code == 0) {
             return code
         }
 
@@ -33,7 +34,7 @@ namespace programateBLE {
         for (let i = 0; i < 6; i++) {
             basic.pause(200)
             code = setName(name)
-            if (code == 0 || code == -100) {
+            if (code == 0) {
                 return code
             }
         }

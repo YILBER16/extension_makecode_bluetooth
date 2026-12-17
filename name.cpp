@@ -85,7 +85,8 @@ namespace programateBLE {
     }
 
     static int applyAdvertisingNameOnce(const uint8_t *bytes, int len) {
-        uint8_t publicName[29];
+        // Advertising allows up to 26 name bytes (31 - flags - AD header).
+        uint8_t publicName[26];
         const int publicLen = buildPublicName(bytes, len, publicName, (int)sizeof(publicName));
         if (publicLen < 1) return -1;
 
@@ -97,8 +98,20 @@ namespace programateBLE {
         uint32_t rc = sd_ble_gap_device_name_get(oldName, &oldLen);
         if (rc != NRF_SUCCESS) return 1000 + (int)rc;
 
-        rc = sd_ble_gap_device_name_set(&permissions, publicName, (uint16_t)publicLen);
-        if (rc != NRF_SUCCESS) return 2000 + (int)rc;
+        // CODAL fixes GAP max_len to the boot name length (often ~21 for
+        // "BBC micro:bit [pavop]"). Wrapped names like
+        // "BBC micro:bit [procraft-1]" (26) fail here — use the short id instead.
+        uint16_t gapLen = (uint16_t)len;
+        if (gapLen > oldLen) gapLen = oldLen;
+        if (gapLen < 1) gapLen = 1;
+        rc = sd_ble_gap_device_name_set(&permissions, bytes, gapLen);
+        if (rc != NRF_SUCCESS) {
+            // Last resort: keep whatever fits from the public name.
+            uint16_t altLen = (uint16_t)publicLen;
+            if (altLen > oldLen) altLen = oldLen;
+            rc = sd_ble_gap_device_name_set(&permissions, publicName, altLen);
+            if (rc != NRF_SUCCESS) return 2000 + (int)rc;
+        }
 
         unsigned next = 1 - activeBuffer;
         uint8_t *adv = payloadAdv[next];

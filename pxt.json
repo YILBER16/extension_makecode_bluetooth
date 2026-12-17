@@ -1,7 +1,7 @@
 {
   "name": "pxt-programate-ble-name",
-  "version": "0.2.8",
-  "description": "PROGRAMATE BLE: ensureRobotName without simulator clearSavedName crash",
+  "version": "0.2.9",
+  "description": "PROGRAMATE BLE: GAP short name + wrapped name in advertising (fixes pavop)",
   "license": "MIT",
   "dependencies": {
     "core": "*",
