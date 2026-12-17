@@ -1,7 +1,7 @@
 {
   "name": "pxt-programate-ble-name",
-  "version": "0.3.0",
-  "description": "PROGRAMATE BLE: UTF8 string access + CODAL bleManager advertise update",
+  "version": "0.3.1",
+  "description": "PROGRAMATE BLE: word-aligned adv buffers (fixes SoftDevice error 3003)",
   "license": "MIT",
   "dependencies": {
     "core": "*",

@@ -10,8 +10,9 @@ using namespace pxt;
 namespace programateBLE {
 
 #if MICROBIT_CODAL
-    static uint8_t payloadAdv[2][31];
-    static uint8_t payloadRsp[2][31];
+    // SoftDevice requires word-aligned advertising buffers (else NRF_ERROR_INTERNAL / INVALID_ADDR).
+    alignas(4) static uint8_t payloadAdv[2][32];
+    alignas(4) static uint8_t payloadRsp[2][32];
     static unsigned activeBuffer = 0;
     static const char *STORAGE_KEY = "bleName";
     static const uint8_t CONN_CFG_TAG = 1;
@@ -133,8 +134,16 @@ namespace programateBLE {
         uint8_t handle = 0;
         rc = sd_ble_gap_adv_set_configure(&handle, &data, NULL);
         if (rc != NRF_SUCCESS) {
-            sd_ble_gap_device_name_set(&permissions, oldName, oldLen);
-            return 3000 + (int)rc;
+            // Fallback: name only in advertising (no scan response UUID).
+            ble_gap_adv_data_t dataNameOnly = {};
+            dataNameOnly.adv_data.p_data = adv;
+            dataNameOnly.adv_data.len = (uint16_t)(publicLen + 5);
+            handle = 0;
+            rc = sd_ble_gap_adv_set_configure(&handle, &dataNameOnly, NULL);
+            if (rc != NRF_SUCCESS) {
+                sd_ble_gap_device_name_set(&permissions, oldName, oldLen);
+                return 3000 + (int)rc;
+            }
         }
 
         activeBuffer = next;
